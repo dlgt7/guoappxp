@@ -10,9 +10,9 @@ jobs:
   format:
     runs-on: ubuntu-latest
     steps:
+      # 不写死 ref：默认检出触发工作流的分支（本仓库是 master），
+      # 否则仓库没有 main 分支时 checkout 的 fetch 会直接失败。
       - uses: actions/checkout@v4
-        with:
-          ref: main
 
       # 与 build.yml 的 checks 使用同一个版本，确保格式化结果一致。
       - uses: subosito/flutter-action@v2
@@ -28,7 +28,7 @@ jobs:
       - name: Format Dart files
         run: dart format lib test
 
-      # 直接推 main，不创建 PR，避免 Actions 无 PR 创建权限导致失败。
+      # 直接推回触发工作流的分支，不创建 PR，避免 Actions 无 PR 创建权限导致失败。
       - name: Commit formatted files
         run: |
           set -euo pipefail
@@ -40,4 +40,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lib test
           git commit -m "style: format dart files"
-          git push origin HEAD:main
+          git push origin "HEAD:$GITHUB_REF_NAME"
