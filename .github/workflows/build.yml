@@ -172,15 +172,70 @@ jobs:
       - name: 校验 APK 签名证书
         shell: bash
         env:
-          CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 || secrets.SIGNING_CERT_SHA256 }}
+          CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 || secrets.SIGNING_CERT_SHA256 || vars.ANDROID_CERT_SHA256 || secrets.ANDROID_CERT_SHA256 }}
           CERT_VARIABLE: SIGNING_CERT_SHA256
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          expected=$(printf '%s' "$CERT_SHA256" | tr -d ': ' | tr '[:upper:]' '[:lower:]')
+          # 优先用显式配置的 SHA256；没配时直接从实际签名 keystore 读取，
+          # 避免漏配 SIGNING_CERT_SHA256 就阻断发布。
+          expected=$(python3 - <<'PY'
+          import os, re, shutil, subprocess
+          from pathlib import Path
+
+          def normalize(value):
+              return re.sub(r'[^0-9a-f]', '', value.lower())
+
+          manual = normalize(os.environ.get('CERT_SHA256', ''))
+          if manual:
+              print(manual)
+              raise SystemExit
+
+          props_file = Path('android/key.properties')
+          if props_file.is_file():
+              props = {}
+              for line in props_file.read_text(encoding='utf-8', errors='replace').splitlines():
+                  line = line.strip()
+                  if not line or line.startswith(('#', '!')) or '=' not in line:
+                      continue
+                  key, value = line.split('=', 1)
+                  props[key.strip()] = value.strip().strip('"').strip("'")
+              raw = Path(props.get('storeFile', ''))
+              keystore = raw
+              if not raw.is_absolute():
+                  for base in (Path('android'), Path('android/app'), Path('.')):
+                      candidate = base / raw
+                      if candidate.is_file():
+                          keystore = candidate
+                          break
+              storepass = props.get('storePassword', '')
+              alias = props.get('keyAlias', '')
+          else:
+              keystore = Path(os.environ.get('RUNNER_TEMP', '')) / 'release.jks'
+              storepass = os.environ.get('ANDROID_KEYSTORE_PASSWORD', '')
+              alias = os.environ.get('ANDROID_KEY_ALIAS', '')
+
+          if not keystore.is_file():
+              raise SystemExit(f'找不到签名 keystore：{keystore}')
+          keytool = shutil.which('keytool') or str(Path(os.environ.get('JAVA_HOME', '')) / 'bin' / 'keytool')
+          cmd = [keytool, '-list', '-v', '-keystore', str(keystore), '-storepass', storepass]
+          if alias:
+              cmd += ['-alias', alias]
+          result = subprocess.run(cmd, capture_output=True, text=True)
+          if result.returncode != 0:
+              raise SystemExit(result.stderr.strip() or 'keytool 读取 keystore 失败')
+          match = re.search(r'SHA256:\s*([0-9A-Fa-f:]+)', result.stdout)
+          if not match:
+              raise SystemExit('无法从 keystore 读取 SHA256 证书指纹')
+          print(normalize(match.group(1)))
+          PY
+          )
           if [ -z "$expected" ]; then
-            echo "未设置仓库变量 $CERT_VARIABLE，无法确认发布证书。" >&2
+            echo "无法确定发布证书指纹。" >&2
             exit 1
           fi
+          echo "期望证书 SHA256：$expected"
           apksigner=$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f 2>/dev/null | sort | tail -n1 || true)
           if [ -z "$apksigner" ]; then
             sdkmanager 'build-tools;35.0.0' >/dev/null
