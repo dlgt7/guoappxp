@@ -2,6 +2,31 @@ name: Build app packages
 
 on:
   workflow_dispatch:
+    inputs:
+      android:
+        description: '构建 Android APK'
+        type: boolean
+        default: true
+      windows:
+        description: '构建 Windows 安装包与便携版'
+        type: boolean
+        default: true
+      webserver:
+        description: '构建本地服务版（网页版单文件程序）'
+        type: boolean
+        default: true
+      ios:
+        description: '构建 iOS 包（有签名凭据则签名并上传 TestFlight）'
+        type: boolean
+        default: false
+      testflight:
+        description: '上传到 TestFlight（需要签名与 App Store Connect 凭据）'
+        type: boolean
+        default: false
+      macos:
+        description: '构建 macOS 安装包（需在 Mac 侧验证）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,9 +37,13 @@ concurrency:
 env:
   GOPROXY: https://proxy.golang.org,direct
   GOSUMDB: sum.golang.org
-  UPDATE_SERVER_URL: ${{ vars.UPDATE_SERVER_URL }}
+  # 安卓包名单独一个变量：PACKAGE_NAME 会同时影响 Windows / iOS / macOS 的
+  # bundle id 与 Windows 的 userdata 目录，不能拿来单独改安卓。
+  ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME }}
   PACKAGE_NAME: ${{ vars.PACKAGE_NAME }}
-  BUNDLED_MODULES: bundled-modules/hongguo
+  # 额外的内置站源模块目录（可留空）。仓库自带的 modules/ 会自动全部内置，
+  # 这里的变量只用于临时追加，例如把私有仓库检出的副本一并打进包。
+  BUNDLED_MODULES: ${{ vars.BUNDLED_MODULES }}
   PYTHONUTF8: '1'
   PROJECT_URL: ${{ vars.PROJECT_URL }}
   TELEGRAM_GROUP_URL: ${{ vars.TELEGRAM_GROUP_URL }}
@@ -50,6 +79,13 @@ jobs:
       - run: go test -race ./...
         working-directory: native
         continue-on-error: true
+      # 内置站源覆盖全部平台是发布前提：漏一个平台就有一整类安装包没有站源，
+      # 因此这一项不设 continue-on-error。
+      - run: python scripts/check_bundled_platforms.py
+      # 布局隐患自查：CrossAxisAlignment.stretch 用在无界交叉轴上会让整块
+      # 子树被丢弃（表现为宽屏下某些区块消失）。这类问题只在特定尺寸出现，
+      # 单元测试容易漏，因此单独静态检查。
+      - run: python scripts/audit_stretch.py
 
   prepare:
     runs-on: ubuntu-latest
@@ -62,10 +98,13 @@ jobs:
       - id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          # 默认分支名不写死：优先读仓库设置，异常时回退到 master，
+          # 避免仓库仍是 master 却因为写死 main 而拒绝发布。
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'master' }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "只能从 main 分支手动发布，当前为 $GITHUB_REF。" >&2
+          if [ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]; then
+            echo "只能从默认分支 $DEFAULT_BRANCH 手动发布，当前为 $GITHUB_REF_NAME（$GITHUB_REF）。" >&2
             exit 1
           fi
           version=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | head -n1)
@@ -74,27 +113,23 @@ jobs:
             exit 1
           fi
           tag="app-v${version//+/-}"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || gh release view "$tag" >/dev/null 2>&1; then
-            echo "版本 $version（$tag）已发布过，请先提升 pubspec.yaml 的 version。" >&2
-            exit 1
-          fi
+          # 允许同一版本号重复发布：同名 Release / Tag 会在 release job 里被删除重建，
+          # 因此这里不再因为 tag 已存在而终止。
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   android:
+    if: ${{ inputs.android }}
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: guoapp-modules/hongguo
-          path: bundled-modules/hongguo
-      - uses: actions/setup-python@v5
+      - &setup-python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -108,7 +143,7 @@ jobs:
       - run: sdkmanager 'ndk;28.2.13676358'
       - name: Configure Android signing
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
@@ -119,13 +154,14 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - run: python scripts/build_android.py
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          HONGGUO_SIGNING_CONFIG: ${{ secrets.HONGGUO_SIGNING_CONFIG }}
       - name: 校验 APK 签名证书
         shell: bash
         env:
-          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
           CERT_VARIABLE: SIGNING_CERT_SHA256
         run: |
           set -euo pipefail
@@ -157,8 +193,217 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  windows:
+    if: ${{ inputs.windows }}
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-go
+      - *setup-python
+      - *setup-flutter
+      - name: Set up MinGW-w64
+        shell: pwsh
+        run: |
+          choco install mingw --no-progress -y
+          $exe = Get-ChildItem -Path 'C:\ProgramData\mingw64', 'C:\ProgramData\chocolatey\lib\mingw' `
+                   -Recurse -Include 'x86_64-w64-mingw32-gcc.exe', 'gcc.exe' -ErrorAction SilentlyContinue |
+                 Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { $exe = (Get-Command x86_64-w64-mingw32-gcc -ErrorAction SilentlyContinue).Source }
+          if (-not $exe) { throw 'MinGW-w64 安装失败，找不到 gcc' }
+          Split-Path $exe | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $exe --version | Select-Object -First 1
+      - name: Set up Inno Setup
+        shell: pwsh
+        run: choco upgrade innosetup --no-progress -y
+      - run: python scripts/build_windows.py
+        env:
+          HONGGUO_SIGNING_CONFIG: ${{ secrets.HONGGUO_SIGNING_CONFIG }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/windows/*
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    if: ${{ inputs.ios }}
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-python
+      - *setup-go
+      - *setup-flutter
+      - name: Check Xcode and CocoaPods
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --find clang
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod --version
+          go version
+          flutter --version
+          flutter precache --ios
+      - name: 配置 iOS 发布签名
+        id: signing
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 || vars.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD || vars.APPLE_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 || vars.IOS_PROVISION_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          PACKAGE_NAME: ${{ vars.PACKAGE_NAME }}
+        run: |
+          set -euo pipefail
+          # 证书与描述文件都齐才算「可签名」；缺一个就退回未签名构建，
+          # 这样没配 Secrets 的仓库仍然能出包。
+          if [ -n "${APPLE_CERTIFICATE_P12_BASE64}" ] && \
+             [ -n "${APPLE_CERTIFICATE_PASSWORD}" ] && \
+             [ -n "${IOS_PROVISION_PROFILE_BASE64}" ]; then
+            python scripts/configure_ios_signing.py
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::未配置 iOS 签名凭据，本次只生成未签名 IPA。"
+          fi
+      - name: Build iOS packages
+        shell: bash
+        env:
+          HONGGUO_SIGNING_CONFIG: ${{ secrets.HONGGUO_SIGNING_CONFIG }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            python scripts/build_ios.py --export-options ios/ExportOptions.plist
+          else
+            python scripts/build_ios.py
+          fi
+      - name: 上传到 TestFlight
+        if: ${{ inputs.testflight && steps.signing.outputs.signed == 'true' }}
+        shell: bash
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || vars.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID || vars.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY || vars.APP_STORE_CONNECT_PRIVATE_KEY }}
+          PACKAGE_NAME: ${{ vars.PACKAGE_NAME }}
+        run: |
+          set -euo pipefail
+          ipa=$(find dist/ios -maxdepth 1 -type f -name '*.ipa' ! -name '*unsigned*' | head -n1)
+          if [ -z "$ipa" ]; then
+            echo "::error::没有找到签名 IPA，无法上传。"
+            exit 1
+          fi
+          python scripts/upload_testflight.py "$ipa"
+          python scripts/set_testflight_notes.py || true
+      - name: 构建结果说明
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "## iOS 构建产物"
+            echo ""
+            if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+              echo "已签名 IPA，可直接用于 TestFlight（内部测试）。"
+            else
+              echo "未签名 IPA（\`*-ios-unsigned.ipa\`），用于侧载自签："
+              echo ""
+              echo "| 工具 | 适用系统 | 有效期 |"
+              echo "| --- | --- | --- |"
+              echo "| TrollStore | iOS 14.0 beta2 – 16.6.1 / 16.7 RC / 17.0 | 永久 |"
+              echo "| SideStore | iOS 15+（装好后手机上续签） | 7 天 |"
+              echo "| Sideloadly | iOS 7 – 27+（需电脑） | 7 天 |"
+              echo ""
+              echo "iOS 17.0.1 及以上用不了 TrollStore（漏洞已修补，永不支持）。"
+              echo "这类设备推荐 SideStore：电脑只用于首次安装，之后在手机上点一下即可续签。"
+              echo ""
+              echo "用法：电脑用 iloader 装 SideStore → 手机信任证书并开启开发者模式 →"
+              echo "连 LocalDevVPN → 在 SideStore 里导入本 IPA。详见 docs/ios-testflight.md。"
+            fi
+            echo ""
+            echo "详见 docs/ios-testflight.md。"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 清理 iOS 临时签名凭据
+        if: always()
+        shell: bash
+        run: python scripts/configure_ios_signing.py --clean || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-packages
+          path: dist/ios/*
+          if-no-files-found: error
+          retention-days: 14
+
+  macos:
+    if: ${{ inputs.macos }}
+    needs: prepare
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-python
+      - *setup-go
+      - *setup-flutter
+      - name: Check Xcode and CocoaPods
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-path
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod --version
+          python -m pip install dmgbuild Pillow
+          go version
+          flutter --version
+          flutter precache --macos
+      - name: Build macOS packages
+        run: python scripts/build_macos.py
+        env:
+          HONGGUO_SIGNING_CONFIG: ${{ secrets.HONGGUO_SIGNING_CONFIG }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/macos/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # 本地服务版：纯 Go 单文件可执行程序，内含网页前端，双击后浏览器打开即可用。
+  # 不依赖 Flutter 构建产物，因此单列一个任务，四个平台一次出齐。
+  webserver:
+    if: ${{ inputs.webserver }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - *setup-go
+      - *setup-python
+      - name: Build local server packages
+        run: python scripts/build_web.py
+        env:
+          HONGGUO_SIGNING_CONFIG: ${{ secrets.HONGGUO_SIGNING_CONFIG }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webserver
+          path: dist/web/*
+          if-no-files-found: error
+          retention-days: 14
+
+
   release:
-    needs: [checks, prepare, android]
+    needs: [checks, prepare, android, windows, ios, macos, webserver]
+    # 平台是按需勾选的：没勾的平台会 skipped，用 always() 接管后再逐一校验，
+    # 只要能出包就发 Release，已勾选却失败的平台会让下面直接报错终止。
+    if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -166,24 +411,77 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        # 一个平台都没勾选时这里没有产物可取，交给下一步给出更清楚的提示。
+        continue-on-error: true
         with:
           path: release
           merge-multiple: true
+      - name: 校验已勾选平台都出了包
+        env:
+          WANT_ANDROID: ${{ inputs.android }}
+          WANT_WINDOWS: ${{ inputs.windows }}
+          WANT_WEBSERVER: ${{ inputs.webserver }}
+          WANT_IOS: ${{ inputs.ios }}
+          WANT_MACOS: ${{ inputs.macos }}
+        run: |
+          set -euo pipefail
+          fail=0
+          expect() {
+            local want="$1" label="$2" pattern="$3"
+            if [ "$want" != "true" ]; then
+              echo "跳过（未勾选）：$label"
+              return
+            fi
+            if compgen -G "release/$pattern" >/dev/null; then
+              echo "已出包：$label"
+            else
+              echo "已勾选但缺少安装包：$label（找不到 release/$pattern）" >&2
+              fail=1
+            fi
+          }
+          expect "$WANT_ANDROID" "Android" "*.apk"
+          expect "$WANT_WINDOWS" "Windows" "*.exe"
+          expect "$WANT_WEBSERVER" "本地服务版" "*-web-*"
+          expect "$WANT_IOS" "iOS" "*.ipa"
+          expect "$WANT_MACOS" "macOS" "*.dmg"
+          if [ "$fail" -ne 0 ]; then
+            echo "有已勾选的平台没有产出安装包，已终止发布。" >&2
+            exit 1
+          fi
+          if ! compgen -G "release/*" >/dev/null; then
+            echo "没有任何安装包可发布。" >&2
+            exit 1
+          fi
       - name: 发布 Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          SIGNING_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          SIGNING_CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
-          版本 ${VERSION}。安装包内置红果站源，其余站源在 设置 › 站源 › 模块管理 的模块商店安装。
+          版本 ${VERSION}。安装包内置红果站源，其余站源在 我的 › 站源 › 模块 的模块商店安装。
 
           Android：
           - *-arm64-v8a.apk：适用于较新的安卓设备
           - *-armeabi-v7a.apk：适用于较老的安卓设备，电视推荐使用此版本
           - *-x86_64.apk：适用于模拟器
+
+          iOS：
+          - *-ios-unsigned.ipa：未签名 IPA，可用相关工具安装
+
+          Windows：
+          - *-windows-x64-setup.exe：安装包，默认安装到当前用户，无需管理员权限；安装时可改为所有用户
+          - *-windows-x64.zip：便携版，解压后运行 guoapp.exe；设置、记录、海报缓存和默认下载都保存在程序旁的 userdata 目录，升级时把旧版的 userdata 目录复制过来即可
+
+          本地服务版（Windows，无需安装）：
+          - *-web-windows-amd64.zip：解压后双击 start.bat，浏览器会自动打开 http://127.0.0.1:8000/web/
+          - 已内置 ffmpeg，加密站源开箱即播；不内置站源，打开「我的 › 站源 › 模块」在模块商店安装
+          - 听书、直播、自定义源、跨源搜索、去广告、投屏在网页端同样可用
+
+          macOS：
+          - *-macos-universal.dmg：适用于 macOS 12 及以上的 Apple 芯片和 Intel 电脑，打开后拖入 Applications；未经公证，首次打开前在终端执行 xattr -dr com.apple.quarantine /Applications/小果影视.app
 
           Android 签名证书 SHA-256：${SIGNING_CERT_SHA256}
           EOF
@@ -198,7 +496,18 @@ jobs:
             { printf '更新内容：\n\n%s\n\n' "$changes"; cat notes.md; } > notes.tmp
             mv notes.tmp notes.md
           fi
-          gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "红果影视 ${VERSION}" --notes-file notes.md
+          # 可重复发布：同名 Release 已存在时先删除，再用本次构建的产物重建。
+          # 删除 Release 不一定会删掉 Tag，再显式清理远程 Tag，确保 create 时
+          # 以当前提交重新打 tag，而不是复用旧 tag 指向的旧代码。
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "同名 Release $TAG 已存在，删除后重新发布。"
+            gh release delete "$TAG" --yes
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "同名 Tag $TAG 仍存在，删除后重建。"
+            git push origin --delete "$TAG" >/dev/null 2>&1 || true
+          fi
+          gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "小果影视 ${VERSION}" --notes-file notes.md
       - name: 推送到 Telegram 频道
         continue-on-error: true
         env:
@@ -214,7 +523,7 @@ jobs:
           fi
           changes="$(cat changes.md)"
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"
-          text="红果影视 ${VERSION} 已发布"
+          text="小果影视 ${VERSION} 已发布"
           if [ -n "$changes" ]; then
             text="$(printf '%s\n\n更新内容：\n\n%s' "$text" "${changes:0:3500}")"
           fi
