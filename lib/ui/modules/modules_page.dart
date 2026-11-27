@@ -508,10 +508,7 @@ class _ModulesPageState extends State<ModulesPage>
     );
     final header = [if (_error case final error?) _Note(error)];
     if (modules == null) {
-      return _list([
-        ...header,
-        if (_error == null) const _Loading(),
-      ]);
+      return _list([...header, if (_error == null) const _Loading()]);
     }
     if (modules.isEmpty) {
       return _list([
@@ -523,7 +520,9 @@ class _ModulesPageState extends State<ModulesPage>
     // 黄果类 / 成人类），没有类目声明的老模块放最后一段。
     final groups = <String, List<SourceModule>>{};
     for (final module in modules) {
-      final label = module.classLabel.isEmpty ? _unclassified : module.classLabel;
+      final label = module.classLabel.isEmpty
+          ? _unclassified
+          : module.classLabel;
       (groups[label] ??= []).add(module);
     }
     final labels = groups.keys.toList()
@@ -854,9 +853,7 @@ class _ModuleCard extends StatelessWidget {
               height: 1,
               indent: 18,
               endIndent: 18,
-              color: theme.colorScheme.outlineVariant.withValues(
-                alpha: 0.6,
-              ),
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),

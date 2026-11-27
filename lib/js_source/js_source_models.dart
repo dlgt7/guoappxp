@@ -132,8 +132,7 @@ const jsSourcePrefix = 'js:';
 
 String jsSourceIdOf(String id) => '$jsSourcePrefix$id';
 bool isJsSourceId(String id) => id.startsWith(jsSourcePrefix);
-String jsSourceScriptId(String sourceId) =>
-    sourceId.startsWith(jsSourcePrefix)
+String jsSourceScriptId(String sourceId) => sourceId.startsWith(jsSourcePrefix)
     ? sourceId.substring(jsSourcePrefix.length)
     : sourceId;
 
@@ -154,7 +153,9 @@ JsSourceMeta? parseJsSourceMeta(String script, String fileName) {
     if (name.isEmpty) return null;
 
     final version =
-        RegExp(r'''version:\s*["']([^"']+)["']''').firstMatch(script)?.group(1) ??
+        RegExp(
+          r'''version:\s*["']([^"']+)["']''',
+        ).firstMatch(script)?.group(1) ??
         '1.0.0';
     final description =
         RegExp(
@@ -162,7 +163,9 @@ JsSourceMeta? parseJsSourceMeta(String script, String fileName) {
         ).firstMatch(script)?.group(1) ??
         '';
     final author =
-        RegExp(r'''author:\s*["']([^"']+)["']''').firstMatch(script)?.group(1) ??
+        RegExp(
+          r'''author:\s*["']([^"']+)["']''',
+        ).firstMatch(script)?.group(1) ??
         '';
 
     final features = <String>[];
@@ -218,11 +221,8 @@ class JsImportResult {
 }
 
 /// 把 JSON 编码后的 meta 放进诊断日志用。
-String jsMetaSummary(JsSourceMeta meta) => jsonEncode({
-  'id': meta.id,
-  'name': meta.name,
-  'version': meta.version,
-});
+String jsMetaSummary(JsSourceMeta meta) =>
+    jsonEncode({'id': meta.id, 'name': meta.name, 'version': meta.version});
 
 /// 从 zip 批量导入脚本源的结果。
 class JsZipImportResult {

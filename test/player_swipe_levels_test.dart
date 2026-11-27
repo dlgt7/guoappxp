@@ -41,9 +41,7 @@ void main() {
 
   setUp(() {
     calls.clear();
-    TestDefaultBinaryMessengerBinding
-        .instance
-        .defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('duanju/device'), (
           call,
         ) async {
@@ -111,63 +109,64 @@ void main() {
   });
 
   // 竖屏两侧窄边：竖滑调节生效，但窄边上的点按仍然穿透到下层（暂停/长按倍速）。
-  testWidgets('portrait edge strips adjust levels and keep taps going through', (
-    tester,
-  ) async {
-    var taps = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Material(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => taps++,
-                child: const SizedBox.expand(),
-              ),
-              const Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: LevelDrag(
-                  kind: LevelKind.brightness,
-                  alignment: Alignment.centerLeft,
+  testWidgets(
+    'portrait edge strips adjust levels and keep taps going through',
+    (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => taps++,
+                  child: const SizedBox.expand(),
                 ),
-              ),
-              const Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: LevelDrag(
-                  kind: LevelKind.volume,
-                  alignment: Alignment.centerRight,
+                const Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: LevelDrag(
+                    kind: LevelKind.brightness,
+                    alignment: Alignment.centerLeft,
+                  ),
                 ),
-              ),
-            ],
+                const Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: LevelDrag(
+                    kind: LevelKind.volume,
+                    alignment: Alignment.centerRight,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    final size = tester.view.physicalSize / tester.view.devicePixelRatio;
-    await tester.dragFrom(const Offset(20, 300), const Offset(0, -150));
-    await tester.pumpAndSettle();
-    expect(calls, contains('setBrightness'));
+      final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+      await tester.dragFrom(const Offset(20, 300), const Offset(0, -150));
+      await tester.pumpAndSettle();
+      expect(calls, contains('setBrightness'));
 
-    calls.clear();
-    await tester.dragFrom(
-      Offset(size.width - 20, 300),
-      const Offset(0, -150),
-    );
-    await tester.pumpAndSettle();
-    expect(calls, contains('setVolume'));
+      calls.clear();
+      await tester.dragFrom(
+        Offset(size.width - 20, 300),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, contains('setVolume'));
 
-    calls.clear();
-    await tester.tapAt(const Offset(20, 300));
-    await tester.pumpAndSettle();
-    expect(taps, 1);
-    expect(calls, isEmpty);
-  });
+      calls.clear();
+      await tester.tapAt(const Offset(20, 300));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(calls, isEmpty);
+    },
+  );
 }

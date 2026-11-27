@@ -83,7 +83,9 @@ void main() {
     await explore.refresh();
     // 预取相邻 tab（「全部」）会额外发非强制请求；这里只断言强制刷新落在当前 tab。
     expect(
-      repository.catalogRequests.where((request) => request.endsWith('!')).toList(),
+      repository.catalogRequests
+          .where((request) => request.endsWith('!'))
+          .toList(),
       ['hongguo|short_play||1!'],
     );
   });

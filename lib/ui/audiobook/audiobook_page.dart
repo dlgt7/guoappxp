@@ -21,9 +21,6 @@ class AudiobookPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('听书')),
-    body: AudiobookScreen(
-      repository: repository,
-      profileId: store.profile.id,
-    ),
+    body: AudiobookScreen(repository: repository, profileId: store.profile.id),
   );
 }

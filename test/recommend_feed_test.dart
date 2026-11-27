@@ -45,7 +45,11 @@ void main() {
 
     for (var page = 2; page <= 5; page++) {
       await feed.loadMore();
-      expect(feed.items.length, page * 10, reason: '第 $page 页应累计 ${page * 10} 条');
+      expect(
+        feed.items.length,
+        page * 10,
+        reason: '第 $page 页应累计 ${page * 10} 条',
+      );
     }
     expect(feed.items.length, 50);
     expect(feed.hasMore, isFalse);
@@ -148,7 +152,11 @@ void main() {
     expect([for (final item in feed.items) item.title], isNot(firstBatch));
     expect(feed.items.first.title, '推荐 2-0');
     expect(feed.index, 0, reason: '新的一批从第一部开始');
-    expect(feed.detailOf(feed.items.first.id), isNotNull, reason: '新的第一部要能直接起播');
+    expect(
+      feed.detailOf(feed.items.first.id),
+      isNotNull,
+      reason: '新的第一部要能直接起播',
+    );
   });
 
   test('换一批跳过当前组里已经出现过的剧集', () async {
@@ -225,11 +233,7 @@ void main() {
     // 推荐主体必须是分页信息流；榜单只允许留给 AI 剧这一条分支。
     expect(body, contains("paged('recommendations:'"));
     final rankedCalls = RegExp(r'rankedPage\(').allMatches(body).length;
-    expect(
-      rankedCalls,
-      1,
-      reason: '只有 AI 剧允许走榜单，其余必须走可无限翻页的信息流',
-    );
+    expect(rankedCalls, 1, reason: '只有 AI 剧允许走榜单，其余必须走可无限翻页的信息流');
     expect(body, isNot(contains('cachedRecommendBoard')));
   });
 }
@@ -321,10 +325,14 @@ class _ExhaustedRepository extends FakeRepository {
   }) async {
     requestedPages.add(page);
     if (page > 1) return CatalogPage(const [], page: page, hasMore: false);
-    return CatalogPage([
-      drama('a', source: source, title: 'a'),
-      drama('b', source: source, title: 'b'),
-    ], page: 1, hasMore: false);
+    return CatalogPage(
+      [
+        drama('a', source: source, title: 'a'),
+        drama('b', source: source, title: 'b'),
+      ],
+      page: 1,
+      hasMore: false,
+    );
   }
 
   @override
@@ -395,10 +403,14 @@ class _SourceRepository extends FakeRepository {
     bool force = false,
   }) async {
     lanes.add(lane);
-    return CatalogPage([
-      drama('$source-1', source: source, title: '$source 第一集'),
-      drama('$source-2', source: source, title: '$source 第二集'),
-    ], page: page, hasMore: false);
+    return CatalogPage(
+      [
+        drama('$source-1', source: source, title: '$source 第一集'),
+        drama('$source-2', source: source, title: '$source 第二集'),
+      ],
+      page: page,
+      hasMore: false,
+    );
   }
 
   @override

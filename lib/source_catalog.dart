@@ -65,9 +65,8 @@ class SourceCatalog {
     bool force = false,
   }) => repository.rankings(board, page: page, force: force);
 
-  Future<CatalogPage> cached(
-    CatalogCategory category,
-  ) => repository.cached(source.id, category: category.id);
+  Future<CatalogPage> cached(CatalogCategory category) =>
+      repository.cached(source.id, category: category.id);
 
   Future<CatalogPage> fetch(
     CatalogCategory category, {
@@ -106,5 +105,4 @@ class SourceCatalog {
       fresh: result.fresh,
     );
   }
-
 }

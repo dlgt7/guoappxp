@@ -121,8 +121,7 @@ class JsSourceDiagnostics {
       };
       if (stage != null) return stage;
     }
-    if (uri.host.endsWith('.fqnovel.com') ||
-        uri.host == 'reading.snssdk.com') {
+    if (uri.host.endsWith('.fqnovel.com') || uri.host == 'reading.snssdk.com') {
       if (uri.path.contains('/video_detail/')) return '详情';
       if (uri.path.contains('/video_model/') ||
           uri.path.contains('/multi_video_model/')) {
@@ -222,7 +221,13 @@ class JsSourceDiagnostics {
     if (uri.query.isEmpty) return uri.replace(fragment: '').toString();
     final kept = [
       for (final entry in uri.queryParametersAll.entries)
-        if (['aid', 'page', 'count', 'tab_type', 'app_name'].contains(entry.key))
+        if ([
+          'aid',
+          'page',
+          'count',
+          'tab_type',
+          'app_name',
+        ].contains(entry.key))
           '${entry.key}=${entry.value.join(",")}',
     ];
     return uri

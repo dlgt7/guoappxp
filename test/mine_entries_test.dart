@@ -65,8 +65,7 @@ void main() {
     }
     // 用纵坐标验证入口卡片的真实顺序。
     double topOf(String label) {
-      final box =
-          find.text(label).evaluate().first.renderObject as RenderBox;
+      final box = find.text(label).evaluate().first.renderObject as RenderBox;
       return box.localToGlobal(Offset.zero).dy;
     }
 

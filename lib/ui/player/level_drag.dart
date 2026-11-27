@@ -46,7 +46,9 @@ class _LevelDragState extends State<LevelDrag> {
       _value = null;
       _pending = 0;
     });
-    final value = await (_brightness ? AppDevice.brightness() : AppDevice.volume());
+    final value = await (_brightness
+        ? AppDevice.brightness()
+        : AppDevice.volume());
     if (!mounted || !_dragging) return;
     if (value == null) {
       setState(() => _dragging = false);

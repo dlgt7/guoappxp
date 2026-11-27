@@ -82,10 +82,7 @@ class StatusView extends StatelessWidget {
                 ),
               ),
             ],
-            if (extra case final extra?) ...[
-              const SizedBox(height: 12),
-              extra,
-            ],
+            if (extra case final extra?) ...[const SizedBox(height: 12), extra],
           ],
         ),
       ),

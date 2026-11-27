@@ -61,7 +61,8 @@ void main() {
     final drama = Drama(id: 'x:1', source: 'x', title: '剧');
     // 两条线路各 40 集，共 80 集；第 45 集属于线路2。
     final episodes = [
-      for (var number = 1; number <= 40; number++) _episode(number, '线路1 · 第$number集'),
+      for (var number = 1; number <= 40; number++)
+        _episode(number, '线路1 · 第$number集'),
       for (var number = 41; number <= 80; number++)
         _episode(number, '线路2 · 第$number集'),
     ];
@@ -96,8 +97,7 @@ class _FakeScopeDetails implements DramaDetails {
   @override
   int get groupCount => (episodes.length / episodeGroupSize).ceil();
   @override
-  List<Episode> get groupEpisodes =>
-      episodes.take(episodeGroupSize).toList();
+  List<Episode> get groupEpisodes => episodes.take(episodeGroupSize).toList();
   @override
   List<Episode> episodesIn(int group) =>
       episodes.skip(group * episodeGroupSize).take(episodeGroupSize).toList();

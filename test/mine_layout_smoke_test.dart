@@ -72,7 +72,11 @@ void main() {
       );
       // 关键入口必须真的渲染出来，而不只是「没报错」。
       for (final label in ['直播', '听书', '设置']) {
-        expect(find.text(label), findsWidgets, reason: '${entry.key} 缺少入口 $label');
+        expect(
+          find.text(label),
+          findsWidgets,
+          reason: '${entry.key} 缺少入口 $label',
+        );
       }
     });
   }
@@ -80,22 +84,21 @@ void main() {
   // 回归：电视模式可以在手机上手动开启。以前 8 个入口固定塞进一行，
   // 390dp 宽时每格只有二十几 dp，图标和标题挤成一团、标题完全看不见。
   for (final size in const [Size(390, 844), Size(844, 390), Size(1920, 1080)]) {
-    testWidgets(
-      '电视模式 ${size.width.toInt()}x${size.height.toInt()} 下入口不被挤扁',
-      (tester) async {
-        await pump(tester, size, form: FormFactor.television);
-        expect(tester.takeException(), isNull, reason: '电视模式下出现布局异常');
-        for (final label in ['直播', '听书', '自定义模块', '网盘与订阅', '设置']) {
-          final finder = find.text(label);
-          expect(finder, findsWidgets, reason: '电视模式缺少入口 $label');
-          final box = finder.evaluate().first.renderObject as RenderBox;
-          expect(
-            box.size.width,
-            greaterThan(80),
-            reason: '入口「$label」标题只剩 ${box.size.width}dp 宽，被挤成一团',
-          );
-        }
-      },
-    );
+    testWidgets('电视模式 ${size.width.toInt()}x${size.height.toInt()} 下入口不被挤扁', (
+      tester,
+    ) async {
+      await pump(tester, size, form: FormFactor.television);
+      expect(tester.takeException(), isNull, reason: '电视模式下出现布局异常');
+      for (final label in ['直播', '听书', '自定义模块', '网盘与订阅', '设置']) {
+        final finder = find.text(label);
+        expect(finder, findsWidgets, reason: '电视模式缺少入口 $label');
+        final box = finder.evaluate().first.renderObject as RenderBox;
+        expect(
+          box.size.width,
+          greaterThan(80),
+          reason: '入口「$label」标题只剩 ${box.size.width}dp 宽，被挤成一团',
+        );
+      }
+    });
   }
 }

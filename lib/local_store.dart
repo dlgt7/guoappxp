@@ -34,7 +34,8 @@ const _movedTexts = {'themeColor'};
 ///
 /// 它和模块红果内容同源，但属于两个独立站源：脚本在端侧跑，不依赖商店模块
 /// 是否安装。这里只用于「还没选过」的默认值，用户明确选过哪个就一直是哪个。
-const _preferredSource = 'js:hongguo';const _backupFlags = {
+const _preferredSource = 'js:hongguo';
+const _backupFlags = {
   'exportAfterDownload',
   'deleteAfterAutoExport',
   'deleteAfterManualExport',
@@ -625,10 +626,9 @@ class LocalStore extends ChangeNotifier {
 
   List<String> get recentSearches {
     if (locked) return const [];
-    return _list(_userSettings['recentSearches'])
-        .whereType<String>()
-        .take(20)
-        .toList();
+    return _list(
+      _userSettings['recentSearches'],
+    ).whereType<String>().take(20).toList();
   }
 
   Future<void> _saveSettings(Map<String, Object?> settings) async {
@@ -1374,8 +1374,9 @@ class LocalStore extends ChangeNotifier {
         if (_configurationError == null) throw StateError('请从设置中恢复备份');
         final data = validateBackup(content);
         final originalAdmin = await _originalAdmin();
-        final backupAdmin = _readProfiles(data['profiles'])
-            .firstWhere((profile) => profile.admin);
+        final backupAdmin = _readProfiles(
+          data['profiles'],
+        ).firstWhere((profile) => profile.admin);
         final verifier = originalAdmin?.protected == true
             ? originalAdmin!
             : backupAdmin;

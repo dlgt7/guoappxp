@@ -34,9 +34,7 @@ class FanqieAudiobookOrigin {
   final int type;
 }
 
-const fanqieAudiobookOrigins = [
-  FanqieAudiobookOrigin('番茄听书', 1),
-];
+const fanqieAudiobookOrigins = [FanqieAudiobookOrigin('番茄听书', 1)];
 
 /// 主播名里出现这些词时，说明是官方 AI 音色而不是真人录制。
 const _fanqieAiAnchorHints = [

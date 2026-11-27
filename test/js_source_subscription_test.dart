@@ -73,14 +73,17 @@ void main() {
         }),
         base: base,
       );
-      expect([for (final entry in entries) entry.url], [
-        'https://example.com/subs/a.js',
-        'https://example.com/subs/js/b.js',
-        'https://example.com/root/c.js',
-        'https://example.com/lib/d.js',
-        'https://example.com/subs/win/e.js',
-        'https://cdn.example.com/f.js',
-      ]);
+      expect(
+        [for (final entry in entries) entry.url],
+        [
+          'https://example.com/subs/a.js',
+          'https://example.com/subs/js/b.js',
+          'https://example.com/root/c.js',
+          'https://example.com/lib/d.js',
+          'https://example.com/subs/win/e.js',
+          'https://cdn.example.com/f.js',
+        ],
+      );
     });
 
     test('没有订阅地址时相对地址仍然忽略', () {
@@ -160,11 +163,10 @@ void main() {
         r'{"name":"子目录","url":"./sub/a.js"},'
         r'{"name":"远程","url":"https://example.com/b.js"}]}',
       );
-      expect([for (final entry in entries) entry.url], [
-        'hongguo.js',
-        'sub/a.js',
-        'https://example.com/b.js',
-      ]);
+      expect(
+        [for (final entry in entries) entry.url],
+        ['hongguo.js', 'sub/a.js', 'https://example.com/b.js'],
+      );
       expect([for (final entry in entries) entry.name], ['官方流红果', '子目录', '远程']);
     });
   });
@@ -189,7 +191,10 @@ void main() {
           utf8.decode(file.content),
     ];
     expect(scripts.length, 1);
-    final meta = parseJsSourceMeta(normalizeJsScript(scripts.single), 'demo-source.js');
+    final meta = parseJsSourceMeta(
+      normalizeJsScript(scripts.single),
+      'demo-source.js',
+    );
     expect(meta?.id, 'demo-source');
   });
 
@@ -202,11 +207,14 @@ void main() {
     for (final file in ZipDecoder().decodeBytes(bytes)) {
       if (file.isFile) files[file.name] = utf8.decode(file.content);
     }
-    expect(files.keys, containsAll(<String>[
-      'xiaoguo.json',
-      'demo-source.js',
-      'demo-source-2.js',
-    ]));
+    expect(
+      files.keys,
+      containsAll(<String>[
+        'xiaoguo.json',
+        'demo-source.js',
+        'demo-source-2.js',
+      ]),
+    );
 
     final config = jsonDecode(files['xiaoguo.json']!) as Map;
     final sources = config['sources'] as List;
@@ -219,9 +227,9 @@ void main() {
     final entries = JsSourceService.parseLocalSubscription(
       files['xiaoguo.json']!,
     );
-    expect([for (final entry in entries) entry.url], [
-      'demo-source.js',
-      'demo-source-2.js',
-    ]);
+    expect(
+      [for (final entry in entries) entry.url],
+      ['demo-source.js', 'demo-source-2.js'],
+    );
   });
 }

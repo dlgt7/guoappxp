@@ -51,9 +51,7 @@ void main() {
     expect(mounted.contains(AppTab.recommend), isTrue);
   });
 
-  testWidgets('未访问推荐时，追剧 / 我的各自显示自己的页面', (
-    tester,
-  ) async {
+  testWidgets('未访问推荐时，追剧 / 我的各自显示自己的页面', (tester) async {
     await pumpShell(tester);
     // 回归前提：推荐从未被切过去，IndexedStack 的 children 少一个。
     expect(initialMountedTabs().contains(AppTab.recommend), isFalse);

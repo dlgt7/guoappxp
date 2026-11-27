@@ -133,9 +133,7 @@ void main() {
       // 限制级站源默认关闭，其余可用站源默认开启。
       expect(
         store.sources.map((site) => site.id),
-        SourceSite.values
-            .where((site) => !site.adult)
-            .map((site) => site.id),
+        SourceSite.values.where((site) => !site.adult).map((site) => site.id),
       );
       expect(
         store.sources.map((site) => site.id),

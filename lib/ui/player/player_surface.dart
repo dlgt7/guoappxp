@@ -749,8 +749,7 @@ class _PlayerSurfaceState extends State<PlayerSurface> {
 
     final showSpeed = fits(_textSlot(speed, bold: true));
     final showRoute =
-        _session.hasRoutes &&
-        fits(_textSlot('线路 ${_session.routeIndex + 1}'));
+        _session.hasRoutes && fits(_textSlot('线路 ${_session.routeIndex + 1}'));
     final showQuality = fits(_textSlot(_session.qualityLabel));
     final showWide = !widget.touch && !widget.fullscreen && fits(_iconSlot);
     final showDanmaku = _session.danmakuSupported && fits(_iconSlot + 4);

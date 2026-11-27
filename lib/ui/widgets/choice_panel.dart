@@ -301,9 +301,7 @@ class _ChoicePanel<T> extends StatelessWidget {
                   children: [
                     Text(
                       group.label,
-                      style: (television
-                              ? text.titleSmall
-                              : text.labelLarge)
+                      style: (television ? text.titleSmall : text.labelLarge)
                           ?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: colors.onSurfaceVariant,

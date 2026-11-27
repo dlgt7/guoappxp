@@ -10,11 +10,7 @@ import '../widgets/follow_button.dart';
 /// 自己监听 [session]：底部面板是 modal，父页面重建不会重新执行它的
 /// builder，面板里的内容得自己跟着 session 通知刷新。
 class PlayerIntro extends StatelessWidget {
-  const PlayerIntro({
-    super.key,
-    required this.session,
-    required this.store,
-  });
+  const PlayerIntro({super.key, required this.session, required this.store});
 
   final PlaybackSession session;
   final LocalStore store;

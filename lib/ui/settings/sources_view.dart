@@ -49,10 +49,8 @@ class _SourcesViewState extends State<SourcesView> {
     }
   }
 
-  Future<void> _toggle(String id, bool value) => saveSetting(
-    context,
-    () => widget.store.setSourceEnabled(id, value),
-  );
+  Future<void> _toggle(String id, bool value) =>
+      saveSetting(context, () => widget.store.setSourceEnabled(id, value));
 
   Future<void> _openManager() async {
     final repository = AppScope.of(context).repository;

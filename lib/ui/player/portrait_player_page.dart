@@ -460,10 +460,8 @@ class _PortraitPlayerPageState extends State<PortraitPlayerPage>
     DramaSeason? picked;
     await _sheet(
       fitContent: true,
-      (_) => SeasonSheet(
-        session: _session,
-        onSeason: (season) => picked = season,
-      ),
+      (_) =>
+          SeasonSheet(session: _session, onSeason: (season) => picked = season),
     );
     if (!mounted) return;
     if (picked case final season?) {
@@ -1314,25 +1312,25 @@ class _EpisodeSheetState extends State<EpisodeSheet> {
             child: _tab == 1
                 ? PlayerIntro(session: _session, store: widget.store)
                 : ListenableBuilder(
-              listenable: _session,
-              builder: (context, _) => EpisodeGrid(
-                header: !_selecting && _session.detail.seasons.isNotEmpty
-                    ? _seasonBar(context)
-                    : null,
-                episodes: episodes,
-                current: _session.index,
-                selecting: _selecting,
-                selected: _selected,
-                touch: true,
-                onSelectionChanged: () => setState(() {}),
-                onPick: (index) {
-                  Navigator.pop(context);
-                  if (index != _session.index) {
-                    unawaited(_session.play(index));
-                  }
-                },
-              ),
-            ),
+                    listenable: _session,
+                    builder: (context, _) => EpisodeGrid(
+                      header: !_selecting && _session.detail.seasons.isNotEmpty
+                          ? _seasonBar(context)
+                          : null,
+                      episodes: episodes,
+                      current: _session.index,
+                      selecting: _selecting,
+                      selected: _selected,
+                      touch: true,
+                      onSelectionChanged: () => setState(() {}),
+                      onPick: (index) {
+                        Navigator.pop(context);
+                        if (index != _session.index) {
+                          unawaited(_session.play(index));
+                        }
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1395,11 +1393,7 @@ class _EpisodeSheetState extends State<EpisodeSheet> {
 }
 
 class SeasonSheet extends StatelessWidget {
-  const SeasonSheet({
-    super.key,
-    required this.session,
-    required this.onSeason,
-  });
+  const SeasonSheet({super.key, required this.session, required this.onSeason});
   final PlaybackSession session;
   final ValueChanged<DramaSeason> onSeason;
 

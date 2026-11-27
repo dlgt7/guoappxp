@@ -291,9 +291,9 @@ class CatPawJsRuntime {
           'CHALLENGE_REQUIRED',
         );
       }
-      final code = RegExp(r'ACCOUNT_BUSINESS_(-?[0-9]{1,9})')
-          .firstMatch(value.stringResult)
-          ?.group(1);
+      final code = RegExp(
+        r'ACCOUNT_BUSINESS_(-?[0-9]{1,9})',
+      ).firstMatch(value.stringResult)?.group(1);
       if (code != null) {
         if (action == 'creatorFollow' && code == '103012') {
           throw const HongguoAccountFailure(

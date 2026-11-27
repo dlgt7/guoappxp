@@ -46,7 +46,8 @@ void main() {
     expect(tester.getSize(bar).height, lessThan(70));
 
     // 站源栏下面是给结果 / 最近搜索留的滚动区，不能被挤没。
-    final screen = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final screen =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
     final below = screen - tester.getBottomLeft(bar).dy;
     expect(below, greaterThan(200));
 

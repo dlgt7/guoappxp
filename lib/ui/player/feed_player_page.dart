@@ -127,10 +127,8 @@ class _FeedPlayerPageState extends State<FeedPlayerPage> {
     DramaSeason? picked;
     await _sheet(
       fitContent: true,
-      (_) => SeasonSheet(
-        session: _session,
-        onSeason: (season) => picked = season,
-      ),
+      (_) =>
+          SeasonSheet(session: _session, onSeason: (season) => picked = season),
     );
     if (!mounted) return;
     if (picked case final season?) {

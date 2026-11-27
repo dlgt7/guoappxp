@@ -314,9 +314,7 @@ class LivePlaybackController extends ChangeNotifier {
     if (!unplayable) return message;
     // 多线路时重连会换线，可以承诺「正在尝试其他线路」；单线路没有后备可换，
     // 多半是设备不支持这种流格式（如缺少 rtmp demuxer），要说清这一点。
-    return routeCount > 1
-        ? '当前线路无法播放，正在尝试其他线路'
-        : '这台设备无法播放该直播流，可换个频道或换台设备试试';
+    return routeCount > 1 ? '当前线路无法播放，正在尝试其他线路' : '这台设备无法播放该直播流，可换个频道或换台设备试试';
   }
 
   void _scheduleReconnect() {

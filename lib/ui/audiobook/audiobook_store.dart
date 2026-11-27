@@ -117,11 +117,13 @@ class AudiobookStore extends ChangeNotifier {
     return null;
   }
 
-  File audioFile(String bookId, String chapterId) =>
-      File('${directory.path}/${_safeSegment(bookId)}/${_safeSegment(chapterId)}.m4a');
+  File audioFile(String bookId, String chapterId) => File(
+    '${directory.path}/${_safeSegment(bookId)}/${_safeSegment(chapterId)}.m4a',
+  );
 
-  File keyFile(String bookId, String chapterId) =>
-      File('${directory.path}/${_safeSegment(bookId)}/${_safeSegment(chapterId)}.key');
+  File keyFile(String bookId, String chapterId) => File(
+    '${directory.path}/${_safeSegment(bookId)}/${_safeSegment(chapterId)}.key',
+  );
 
   /// 把书籍 / 章节 ID 转成能当路径用的名字。
   ///

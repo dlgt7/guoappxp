@@ -159,6 +159,7 @@ class FakeRepository extends AppRepository {
   final catalogRequests = <String>[];
   final rankingRequests = <String>[];
   final recommendRequests = <({bool more, bool force})>[];
+
   /// 每次 searchStart 的入参，用来断言「全部源」确实把可见模块与 XBPQ 源都带上了。
   final searchRequests = <({List<String> sources, String query})>[];
   String failure = '';

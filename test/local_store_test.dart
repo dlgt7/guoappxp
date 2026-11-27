@@ -171,8 +171,14 @@ void main() {
       // 限制级站源可以内置，但用户没有主动开启前不参与发现、搜索等入口。
       expect(SourceSite.isAdult('heitao-adult'), isTrue);
       expect(store.sourceEnabled('heitao-adult'), isFalse);
-      expect(store.sources.map((site) => site.id), isNot(contains('heitao-adult')));
-      expect(store.permittedSources.map((site) => site.id), contains('heitao-adult'));
+      expect(
+        store.sources.map((site) => site.id),
+        isNot(contains('heitao-adult')),
+      );
+      expect(
+        store.permittedSources.map((site) => site.id),
+        contains('heitao-adult'),
+      );
 
       await store.setSourceEnabled('heitao-adult', true);
       expect(store.sourceEnabled('heitao-adult'), isTrue);
@@ -733,30 +739,33 @@ void main() {
     expect(restarted.recentSearches, ['丙', '甲']);
   });
 
-  test('custom sources can be toggled and are not reported as missing', () async {
-    final store = await _open();
-    const customId = 'custom:0123456789abcdef';
-    await store.syncCustomSources([
-      CustomSourceSite(
-        id: customId,
-        name: 'XBPQ 测试源',
-        base: 'https://example.com',
-        rule: '{}',
-      ),
-    ]);
-    expect(store.sources.map((site) => site.id), contains(customId));
-    // 详情页 / 播放页 / 搜索副标题都靠 SourceSite.byId 取显示名，
-    // 自定义源没注册进核心，必须能从本机配置里解析出真名，而不是 custom:xxx。
-    expect(SourceSite.byId(customId).name, 'XBPQ 测试源');
-    expect(SourceSite.byId(customId).available, isTrue);
-    final missing = store.missingSourceRecords();
-    expect(missing.follows, isEmpty);
-    expect(missing.history, isEmpty);
+  test(
+    'custom sources can be toggled and are not reported as missing',
+    () async {
+      final store = await _open();
+      const customId = 'custom:0123456789abcdef';
+      await store.syncCustomSources([
+        CustomSourceSite(
+          id: customId,
+          name: 'XBPQ 测试源',
+          base: 'https://example.com',
+          rule: '{}',
+        ),
+      ]);
+      expect(store.sources.map((site) => site.id), contains(customId));
+      // 详情页 / 播放页 / 搜索副标题都靠 SourceSite.byId 取显示名，
+      // 自定义源没注册进核心，必须能从本机配置里解析出真名，而不是 custom:xxx。
+      expect(SourceSite.byId(customId).name, 'XBPQ 测试源');
+      expect(SourceSite.byId(customId).available, isTrue);
+      final missing = store.missingSourceRecords();
+      expect(missing.follows, isEmpty);
+      expect(missing.history, isEmpty);
 
-    await store.setSourceEnabled(customId, false);
-    expect(store.sourceEnabled(customId), isFalse);
-    expect(store.sources.map((site) => site.id), isNot(contains(customId)));
-  });
+      await store.setSourceEnabled(customId, false);
+      expect(store.sourceEnabled(customId), isFalse);
+      expect(store.sources.map((site) => site.id), isNot(contains(customId)));
+    },
+  );
 
   test('erasing all data clears preferences and blocks later writes', () async {
     final store = await _open({'plugin_secret': 'gone'});

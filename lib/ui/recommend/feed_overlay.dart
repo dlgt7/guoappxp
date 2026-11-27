@@ -142,7 +142,9 @@ class _FeedOverlayState extends State<FeedOverlay> {
           ),
           semanticFormatterCallback: (at) =>
               formatClock(Duration(milliseconds: at.round())),
-          onChangeStart: widget.enabled ? (at) => setState(() => _drag = at) : null,
+          onChangeStart: widget.enabled
+              ? (at) => setState(() => _drag = at)
+              : null,
           onChanged: widget.enabled ? (at) => setState(() => _drag = at) : null,
           onChangeEnd: widget.enabled
               ? (at) {
@@ -281,8 +283,7 @@ class _FeedOverlayState extends State<FeedOverlay> {
                                   vertical: 4,
                                 ),
                                 minimumSize: Size.zero,
-                                tapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               icon: const Icon(
                                 Icons.play_circle_outline_rounded,
@@ -360,7 +361,7 @@ class _FeedOverlayState extends State<FeedOverlay> {
                             '弹幕',
                             widget.onDanmaku,
                             dense: dense,
-                          labelled: labelled,
+                            labelled: labelled,
                           ),
                         _action(
                           'detail',

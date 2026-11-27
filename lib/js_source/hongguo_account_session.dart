@@ -8,7 +8,10 @@
 /// 需要账号能力的脚本会在 `spider.accountRequest` 处收到明确错误，而不是
 /// 静默拿到半个账号。
 class HongguoAccountFailure implements Exception {
-  const HongguoAccountFailure(this.message, [this.code = 'ACCOUNT_UNAVAILABLE']);
+  const HongguoAccountFailure(
+    this.message, [
+    this.code = 'ACCOUNT_UNAVAILABLE',
+  ]);
   final String message;
   final String code;
   @override

@@ -105,9 +105,10 @@ class DiaryService {
       _ => 'Android $name',
     };
     // 日记按行拆成 entries，崩溃堆栈先压成一行，避免一条崩溃被拆散。
-    final message = (event['message'] as String? ?? '')
-        .trim()
-        .replaceAll('\n', ' | ');
+    final message = (event['message'] as String? ?? '').trim().replaceAll(
+      '\n',
+      ' | ',
+    );
     return [
       if (time != null) '[${_clock(time)}]',
       '[$label]',

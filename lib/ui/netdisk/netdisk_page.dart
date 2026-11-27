@@ -43,6 +43,7 @@ class _NetdiskPageState extends State<NetdiskPage> {
   final _link = TextEditingController();
   final _tvboxUrl = TextEditingController();
   bool _loading = false;
+
   /// 各网盘是否已登录（key 为 quark / uc）。
   Map<String, bool> _loggedIn = const {};
   String _status = '';
@@ -123,11 +124,8 @@ class _NetdiskPageState extends State<NetdiskPage> {
       final ok = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _QrDialog(
-          session: id,
-          png: png,
-          repository: _repository,
-        ),
+        builder: (_) =>
+            _QrDialog(session: id, png: png, repository: _repository),
       );
       if (ok == true) await _refreshStatus();
     } catch (error) {
@@ -171,8 +169,7 @@ class _NetdiskPageState extends State<NetdiskPage> {
             child: const Text('取消'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(context).pop(controller.text.trim()),
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: const Text('登录'),
           ),
         ],
@@ -265,7 +262,8 @@ class _NetdiskPageState extends State<NetdiskPage> {
       _loading = true;
       _episodes = const [];
       _shareUrl = url;
-    });    try {
+    });
+    try {
       final data = await _repository.netdiskShare(url);
       final rows = (data['episodes'] as List? ?? const [])
           .map((row) => Map<String, dynamic>.from(row as Map))
@@ -332,7 +330,12 @@ class _NetdiskPageState extends State<NetdiskPage> {
                     GroupCard(
                       children: [
                         ListTile(
-                          contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                          contentPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            6,
+                            12,
+                            6,
+                          ),
                           leading: Container(
                             width: 40,
                             height: 40,
@@ -449,7 +452,9 @@ class _NetdiskPageState extends State<NetdiskPage> {
                                 FocusRing(
                                   radius: 20,
                                   child: FilledButton(
-                                    onPressed: _loading ? null : _subscribeTVBox,
+                                    onPressed: _loading
+                                        ? null
+                                        : _subscribeTVBox,
                                     child: const Text('同步'),
                                   ),
                                 ),

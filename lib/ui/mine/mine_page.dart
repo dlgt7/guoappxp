@@ -293,8 +293,8 @@ class MinePage extends StatelessWidget {
             .floor()
             .clamp(1, entries.length)
             .toInt();
-        final itemWidth =
-            ((safeWidth - gap * (columns - 1)) / columns).floorToDouble();
+        final itemWidth = ((safeWidth - gap * (columns - 1)) / columns)
+            .floorToDouble();
         final page = SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 27),
           child: Wrap(
@@ -325,7 +325,6 @@ class MinePage extends StatelessWidget {
       },
     );
   }
-
 }
 
 class _Entry extends StatelessWidget {
@@ -466,4 +465,3 @@ class _TelevisionEntry extends StatelessWidget {
     );
   }
 }
-

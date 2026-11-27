@@ -60,11 +60,7 @@ void main() {
   });
 
   testWidgets('宽屏下推荐页布局正常', (tester) async {
-    await pump(
-      tester,
-      size: const Size(1600, 1000),
-      form: FormFactor.window,
-    );
+    await pump(tester, size: const Size(1600, 1000), form: FormFactor.window);
     expect(tester.takeException(), isNull);
   });
 
@@ -138,10 +134,7 @@ class _FeedRepository extends FakeRepository {
     String lane = '',
     bool force = false,
   }) async => CatalogPage(
-    [
-      drama('a', title: '推荐甲'),
-      drama('b', title: '推荐乙'),
-    ],
+    [drama('a', title: '推荐甲'), drama('b', title: '推荐乙')],
     page: 1,
     hasMore: false,
   );

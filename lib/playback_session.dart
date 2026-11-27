@@ -318,6 +318,7 @@ class PlaybackSession extends ChangeNotifier {
     final label = episode.title;
     return label.isEmpty ? name : '$name $label';
   }
+
   bool get boosting => _boosting;
   bool get boostLocked => _boostLocked;
   bool get locked => _locked;
@@ -336,6 +337,7 @@ class PlaybackSession extends ChangeNotifier {
   int get quality => _quality;
   bool get local => _plan?.local == true;
   List<int> get qualities => _plan?.qualities ?? const [];
+
   /// 当前播放线路（0 开始）与这一集的总线路数；只有多个线路时播放设置才显示切换。
   int get routeIndex => _plan?.routeIndex ?? 0;
   int get routeCount => _plan?.routeCount ?? 1;
@@ -797,8 +799,8 @@ class PlaybackSession extends ChangeNotifier {
     final decoder = store.playbackPreferences.televisionDecoder;
     final hwdec = switch (decoder) {
       TelevisionDecoder.software => 'no',
-      TelevisionDecoder.hardware ||
-      TelevisionDecoder.hardwareSwapUv when Platform.isAndroid =>
+      TelevisionDecoder.hardware || TelevisionDecoder.hardwareSwapUv
+          when Platform.isAndroid =>
         'mediacodec-copy',
       TelevisionDecoder.hardware when Platform.isIOS || Platform.isMacOS =>
         'videotoolbox-copy',
@@ -1601,9 +1603,7 @@ class PlaybackSession extends ChangeNotifier {
     _setVisible(visible);
     final foreground = visible || _backgroundPlayback;
     if (_foreground == foreground) return;
-    DiaryService.add(
-      foreground ? '[Play] 应用回到前台' : '[Play] 应用不可见，暂停播放',
-    );
+    DiaryService.add(foreground ? '[Play] 应用回到前台' : '[Play] 应用不可见，暂停播放');
     _foreground = foreground;
     _health.reset();
     _sync();

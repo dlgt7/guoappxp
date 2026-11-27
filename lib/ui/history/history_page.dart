@@ -464,11 +464,8 @@ class _HistoryPageState extends State<HistoryPage> {
     return embedded ? content : Scaffold(body: content);
   }
 
-  Widget _television(BuildContext context, _View view) => _televisionBody(
-    context,
-    view,
-    embedded: widget.embedded,
-  );
+  Widget _television(BuildContext context, _View view) =>
+      _televisionBody(context, view, embedded: widget.embedded);
 
   Widget _televisionBody(
     BuildContext context,

@@ -50,9 +50,8 @@ class RecommendFeed extends ChangeNotifier {
   bool get loadingMore => _loadingMore;
   bool get hasMore => _hasMore;
   String get error => _error;
-  Drama? get current => _index >= 0 && _index < _items.length
-      ? _items[_index]
-      : null;
+  Drama? get current =>
+      _index >= 0 && _index < _items.length ? _items[_index] : null;
 
   /// 已缓存的详情；没有就返回 null，由 [loadDetail] 去拉。
   DramaDetail? detailOf(String dramaId) => _details[dramaId];
@@ -224,12 +223,7 @@ class RecommendFeed extends ChangeNotifier {
         lane: _lane,
       );
     }
-    return repository.catalog(
-      source,
-      category: '',
-      page: page,
-      lane: _lane,
-    );
+    return repository.catalog(source, category: '', page: page, lane: _lane);
   }
 
   /// 推荐流在内核里的读取会话标记。

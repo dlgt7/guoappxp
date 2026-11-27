@@ -96,7 +96,8 @@ class WebVerify {
     'streamtape.to',
   };
 
-  static bool isShortHost(String host) => shortHosts.contains(host.toLowerCase());
+  static bool isShortHost(String host) =>
+      shortHosts.contains(host.toLowerCase());
 
   /// 落地页是不是真正的播放器站点（中间广告页不算）。
   static bool isPlayerHost(String host) {
@@ -266,7 +267,11 @@ class WebVerifyHostState extends State<WebVerifyHost> {
 
   /// 验证完落在广告中间页时，点页面上的“继续/前往”把浏览器带到真正的播放器站点；
   /// 几次都带不过去就把当前地址交回站源，由模块自己找。
-  void _advance(InAppWebViewController controller, String current, String host) {
+  void _advance(
+    InAppWebViewController controller,
+    String current,
+    String host,
+  ) {
     _advanceAttempts++;
     if (_advanceAttempts > 4 || current == _advancedFrom) {
       _setStatus('已跳到 $host，正在返回播放…');
@@ -316,7 +321,9 @@ class WebVerifyHostState extends State<WebVerifyHost> {
     if (_job == null) return;
     String current = previous;
     try {
-      final value = await controller.evaluateJavascript(source: 'location.href');
+      final value = await controller.evaluateJavascript(
+        source: 'location.href',
+      );
       if (value is String && value.isNotEmpty) current = value;
     } catch (_) {}
     if (current != previous) {
@@ -360,7 +367,10 @@ class WebVerifyHostState extends State<WebVerifyHost> {
     }
   }
 
-  Future<void> _handleStop(InAppWebViewController controller, WebUri? url) async {
+  Future<void> _handleStop(
+    InAppWebViewController controller,
+    WebUri? url,
+  ) async {
     if (_job == null) return;
     final current = url?.toString() ?? '';
     if (current.isEmpty) return;
@@ -372,7 +382,8 @@ class WebVerifyHostState extends State<WebVerifyHost> {
       _complete(current);
       return;
     }
-    final challenge = WebVerify.isShortHost(uri.host) || await _challenging(controller);
+    final challenge =
+        WebVerify.isShortHost(uri.host) || await _challenging(controller);
     if (!challenge) {
       _advance(controller, current, uri.host);
       return;
@@ -384,9 +395,7 @@ class WebVerifyHostState extends State<WebVerifyHost> {
     }
     final waiting = await _waitingForHuman(controller);
     _setStatus(
-      waiting
-          ? '需要点一下页面里的验证框（点完会自动继续）'
-          : '正在自动验证（第 $_attempts 步）：${uri.host}',
+      waiting ? '需要点一下页面里的验证框（点完会自动继续）' : '正在自动验证（第 $_attempts 步）：${uri.host}',
     );
     _lastShort = current;
     await _submit(controller);
@@ -431,7 +440,8 @@ class _VerifyPage extends StatelessWidget {
 
   final String url;
   final String status;
-  final void Function(InAppWebViewController controller, WebUri? url) onLoadStop;
+  final void Function(InAppWebViewController controller, WebUri? url)
+  onLoadStop;
   final void Function(String description) onError;
   final void Function(String value, [String? message]) onCancel;
 

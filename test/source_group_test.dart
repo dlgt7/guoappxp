@@ -15,8 +15,14 @@ SourceSite site(String id, {String category = '', String group = ''}) =>
 void main() {
   group('SourceSite.classKey', () {
     test('清单声明类目优先，大小写都认', () {
-      expect(site('a', category: 'shortDrama').classKey, SourceClass.shortDrama);
-      expect(site('b', category: 'shortdrama').classKey, SourceClass.shortDrama);
+      expect(
+        site('a', category: 'shortDrama').classKey,
+        SourceClass.shortDrama,
+      );
+      expect(
+        site('b', category: 'shortdrama').classKey,
+        SourceClass.shortDrama,
+      );
       expect(site('c', category: 'video').classKey, SourceClass.video);
       expect(site('d', category: 'huangguo').classKey, SourceClass.huangguo);
       expect(site('e', category: 'adult').classKey, SourceClass.adult);
@@ -39,10 +45,19 @@ void main() {
         site('huangdou', category: 'shortDrama').classKey,
         SourceClass.huangguo,
       );
-      expect(site('huangju', category: 'shortDrama').classKey, SourceClass.huangguo);
-      expect(site('cloudfront', category: 'video').classKey, SourceClass.huangguo);
+      expect(
+        site('huangju', category: 'shortDrama').classKey,
+        SourceClass.huangguo,
+      );
+      expect(
+        site('cloudfront', category: 'video').classKey,
+        SourceClass.huangguo,
+      );
       // 红果虽然清单里带 family: huangguo，但界面归短剧类。
-      expect(site('hongguo', category: 'shortDrama').classKey, SourceClass.shortDrama);
+      expect(
+        site('hongguo', category: 'shortDrama').classKey,
+        SourceClass.shortDrama,
+      );
     });
 
     test('显式 group 不影响类目', () {
@@ -74,20 +89,17 @@ void main() {
       expect(groups.first.name, '短剧类');
       expect(groups.first.sources.map((source) => source.id), ['hongguo']);
       // 黄豆与剧果都按标识归黄果类，即便清单写的是 shortDrama。
-      expect(
-        groups[2].sources.map((source) => source.id),
-        ['huangdou', 'huangju'],
-      );
+      expect(groups[2].sources.map((source) => source.id), [
+        'huangdou',
+        'huangju',
+      ]);
       // 自定义XBPQ 添加的源单独一组，排在模块类目之后。
       expect(groups.last.name, 'XBPQ');
       expect(groups.last.sources.single.id, 'custom:1');
     });
 
     test('没有自定义XBPQ 源时不出现 XBPQ 分组', () {
-      final groups = SourceGroup.byClass([
-        site('hongguo'),
-        site('sorani'),
-      ]);
+      final groups = SourceGroup.byClass([site('hongguo'), site('sorani')]);
       expect(groups.map((group) => group.id), [
         SourceClass.shortDrama,
         SourceClass.video,
@@ -124,8 +136,14 @@ void main() {
 
     test('没写类目的内置模块按标识兜底，与站源菜单同一类', () {
       // 内置模块清单里没有 category，靠标识归到黄果类 / 短剧类。
-      expect(SourceModule.fromJson({'id': 'huangdou', 'name': '黄豆'}).classLabel, '黄果类');
-      expect(SourceModule.fromJson({'id': 'hongguo', 'name': '红果'}).classLabel, '短剧类');
+      expect(
+        SourceModule.fromJson({'id': 'huangdou', 'name': '黄豆'}).classLabel,
+        '黄果类',
+      );
+      expect(
+        SourceModule.fromJson({'id': 'hongguo', 'name': '红果'}).classLabel,
+        '短剧类',
+      );
     });
 
     test('没写或不认识的类目不显示标签', () {

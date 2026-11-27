@@ -37,10 +37,11 @@ void main() {
     );
     expect(catalog.categories[2].name, 'AI 漫剧');
     // 缓存里出现的「都市 / 成长 / 未分类」都不该冒成分类 tab。
-    expect(
-      catalog.categories.map((category) => category.name),
-      ['全部', '真人剧', 'AI 漫剧'],
-    );
+    expect(catalog.categories.map((category) => category.name), [
+      '全部',
+      '真人剧',
+      'AI 漫剧',
+    ]);
   });
 
   test('duplicate declared categories are deduped', () async {
@@ -72,10 +73,7 @@ void main() {
       ]);
     final catalog = SourceCatalog(repository, SourceSite.byId('hongguo'));
     await catalog.loadCategories();
-    expect(
-      [for (final category in catalog.categories) category.id],
-      [''],
-    );
+    expect([for (final category in catalog.categories) category.id], ['']);
   });
 
   test('fetch passes the declared category id through untouched', () async {
@@ -84,9 +82,7 @@ void main() {
         CatalogCategory.all,
         CatalogCategory('short_play', '真人剧'),
       ]
-      ..cachedPages['hongguo|'] = CatalogPage([
-        drama('1', category: '都市'),
-      ]);
+      ..cachedPages['hongguo|'] = CatalogPage([drama('1', category: '都市')]);
     final catalog = SourceCatalog(repository, SourceSite.byId('hongguo'));
     await catalog.loadCategories();
 

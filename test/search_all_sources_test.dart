@@ -50,11 +50,7 @@ void main() {
 
     // 期望集合：本地存储里所有可见站源（含模块源与自定义源）。
     final expected = store.sources.map((site) => site.id).toSet();
-    expect(
-      sent.toSet(),
-      expected,
-      reason: '跨源搜索没有覆盖全部可见站源',
-    );
+    expect(sent.toSet(), expected, reason: '跨源搜索没有覆盖全部可见站源');
 
     // 明确校验两类来源都在里面。
     expect(sent, contains('custom:demo'), reason: '缺少自定义源');

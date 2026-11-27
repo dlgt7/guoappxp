@@ -394,7 +394,9 @@ class JsSourceService extends ChangeNotifier {
       rows.add({'name': entry.name, 'url': '.\\$unique'});
     }
     // 用 JsonEncoder 输出，反斜杠会被正确转义成 `\\`，其它客户端也能读。
-    final config = const JsonEncoder.withIndent('  ').convert({'sources': rows});
+    final config = const JsonEncoder.withIndent(
+      '  ',
+    ).convert({'sources': rows});
     archive.add(ArchiveFile.string(subscriptionFileName, config));
     return ZipEncoder().encodeBytes(archive);
   }
@@ -492,15 +494,16 @@ class JsSourceService extends ChangeNotifier {
   static ({String key, String text})? _findSubscriptionConfig(
     Map<String, ArchiveFile> files,
   ) {
-    final keys = [
-      for (final key in files.keys)
-        if (key.endsWith('.json')) key,
-    ]..sort((a, b) {
-        final aPreferred = p.posix.basename(a) == subscriptionFileName;
-        final bPreferred = p.posix.basename(b) == subscriptionFileName;
-        if (aPreferred != bPreferred) return aPreferred ? -1 : 1;
-        return a.compareTo(b);
-      });
+    final keys =
+        [
+          for (final key in files.keys)
+            if (key.endsWith('.json')) key,
+        ]..sort((a, b) {
+          final aPreferred = p.posix.basename(a) == subscriptionFileName;
+          final bPreferred = p.posix.basename(b) == subscriptionFileName;
+          if (aPreferred != bPreferred) return aPreferred ? -1 : 1;
+          return a.compareTo(b);
+        });
     for (final key in keys) {
       String text;
       try {
@@ -534,8 +537,7 @@ class JsSourceService extends ChangeNotifier {
     }
     final base = p.posix.basename(key);
     for (final entry in files.entries) {
-      if (entry.key.endsWith('.js') &&
-          p.posix.basename(entry.key) == base) {
+      if (entry.key.endsWith('.js') && p.posix.basename(entry.key) == base) {
         return (key: entry.key, file: entry.value);
       }
     }
@@ -782,7 +784,10 @@ class JsSourceService extends ChangeNotifier {
   }
 
   static final _jsonString = RegExp(r'"((?:[^"\\]|\\.)*)"');
-  static final _scriptSuffix = RegExp(r'\.js(?:[?#].*)?$', caseSensitive: false);
+  static final _scriptSuffix = RegExp(
+    r'\.js(?:[?#].*)?$',
+    caseSensitive: false,
+  );
 
   /// 把 `.js` 字符串里的单个反斜杠补成 `\\`；成对的 `\\` 与 `\"`、`\/`
   /// 原样保留，保证修复后的 JSON 仍能按原意解开。
@@ -852,7 +857,8 @@ class JsSourceService extends ChangeNotifier {
         uri.userInfo.isNotEmpty) {
       throw const FormatException('只支持 http / https 地址');
     }
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
     try {
       final request = await client.getUrl(uri);
       request.headers.set('User-Agent', 'Mozilla/5.0 (guoapp js sandbox)');

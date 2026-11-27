@@ -114,6 +114,7 @@ abstract class AppRepository {
   Future<Drama?> supplementMetadata(Drama drama) async => null;
   Future<List<DramaSeason>> seasons(Drama drama) async => const [];
   Future<Drama> followCheck(Drama drama) async => (await detail(drama)).drama;
+
   /// [lane] 只用来隔离读取会话，不会发给内核。
   ///
   /// 内核按 `会话名` 串行化同类请求：同一会话来了更新的请求，就会把前一个
@@ -635,13 +636,16 @@ class NativeRepository extends AppRepository {
     }
     _authorize(source);
     return CatalogPage.fromJson(
-      await _read('recommendations-$source-$genre${lane.isEmpty ? '' : '-$lane'}', {
-        'action': 'recommendations',
-        'source': source,
-        'category': genre,
-        'command': more ? 'more' : '',
-        'force': force,
-      }),
+      await _read(
+        'recommendations-$source-$genre${lane.isEmpty ? '' : '-$lane'}',
+        {
+          'action': 'recommendations',
+          'source': source,
+          'category': genre,
+          'command': more ? 'more' : '',
+          'force': force,
+        },
+      ),
     );
   }
 

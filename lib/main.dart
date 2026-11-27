@@ -32,7 +32,9 @@ Future<void> main() async {
     // 电视 / 车机的窗口装饰不一定支持 edgeToEdge，设置失败也不该挡住启动。
     try {
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      SystemChrome.setSystemUIOverlayStyle(AppTheme.systemBars(Brightness.dark));
+      SystemChrome.setSystemUIOverlayStyle(
+        AppTheme.systemBars(Brightness.dark),
+      );
     } catch (error) {
       DiaryService.add('[App] 设置系统栏失败：$error');
     }

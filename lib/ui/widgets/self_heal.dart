@@ -62,9 +62,7 @@ class SelfHealGuide {
             final ok = await verify(source);
             if (!context.mounted) return;
             messenger?.showSnackBar(
-              SnackBar(
-                content: Text(ok ? '验证通过，正在重新加载' : '没有完成验证，可稍后再试'),
-              ),
+              SnackBar(content: Text(ok ? '验证通过，正在重新加载' : '没有完成验证，可稍后再试')),
             );
             if (ok) onRetry();
           },
